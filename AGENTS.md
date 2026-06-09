@@ -10,7 +10,7 @@ Simple architecture: The project root contains the extension manifest
 ## Tech Stack
 * Extension: Manifest v3
 * Javascript
-* jquery 3.4.1
+* No runtime dependencies — plain DOM APIs (jQuery was removed as unnecessary; see SPEC.md TD_NO_JQUERY)
 
 # Next Steps
 - See TODO.md

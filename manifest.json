@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Unfeed",
+  "version": "0.1.0",
+  "description": "Fades unwanted feed-style content into the background.",
+  "icons": {},
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "unfeed@example.com",
+      "strict_min_version": "109.0"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.linkedin.com/feed/*"],
+      "js": [
+        "src/config.js",
+        "src/logger.js",
+        "src/unfeed-core.js",
+        "src/linkedin.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

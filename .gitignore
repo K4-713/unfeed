@@ -1,0 +1,8 @@
+# Sample pages / API captures are local-only (see AGENTS.md)
+Samples/*
+!Samples/.gitkeep
+
+# Node tooling (tests only; no production npm deps)
+node_modules/
+coverage/
+npm-debug.log*
