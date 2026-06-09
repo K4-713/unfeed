@@ -56,13 +56,24 @@
     return Array.prototype.filter.call(candidates, isSuggested);
   }
 
+  var activeObserver = null;
+
   // Apply Unfeed to the LinkedIn feed: style, grey current Suggested posts, then
-  // watch for more as the user scrolls (TD_DYNAMIC_FEED).
+  // watch for more as the feed renders/loads (TD_DYNAMIC_FEED).
   function start() {
     Unfeed.core.injectStyles(global.document);
     var greyed = Unfeed.core.processAll(findSuggestedPosts());
     log.info('LinkedIn adapter started; greyed ' + greyed + ' suggested post(s) on load');
-    Unfeed.core.observe(feedRoot(), findSuggestedPosts);
+
+    // Observe document.body (a stable node), NOT the feed element: LinkedIn is a
+    // SPA that renders the feed asynchronously and can replace the feed container
+    // after load. Binding the observer to the feed element meant a re-render
+    // detached it and nothing greyed until a reload. findSuggestedPosts re-queries
+    // the current feed root on every pass, so a stable root still finds new posts.
+    if (activeObserver) {
+      activeObserver.disconnect();
+    }
+    activeObserver = Unfeed.core.observe(global.document.body, findSuggestedPosts);
   }
 
   Unfeed.linkedin = {

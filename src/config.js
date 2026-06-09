@@ -25,6 +25,10 @@
     // Blur (px) on a greyed-out post; ensures text is unreadable. TD_GREY_EFFECT
     greyBlurPx: 3,
 
+    // How long (ms) to coalesce bursts of feed DOM mutations before re-scanning
+    // for newly rendered suggested posts. TD_DYNAMIC_FEED
+    observeDebounceMs: 200,
+
     // Logging verbosity: 'debug' | 'info' | 'warn' | 'error'.
     // Changeable here without a code change. TD_LOG_LEVEL_SETTING
     logLevel: 'info'

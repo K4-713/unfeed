@@ -20,6 +20,11 @@ function fire(el, type) {
   el.dispatchEvent(new window.MouseEvent(type, { bubbles: false }));
 }
 
+// Resolve after `ms` real milliseconds (for debounced MutationObserver passes).
+function wait(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
 // Build a greyed post already wired with hover handlers, appended to the body.
 function makeGreyedPost() {
   var el = document.createElement('div');
@@ -111,7 +116,7 @@ describe('reverse on leave (EUD_LI_REVERSE_ON_LEAVE)', function () {
 });
 
 describe('observe (TD_DYNAMIC_FEED)', function () {
-  test('greys posts inserted after observation starts', function () {
+  test('greys posts inserted after observation starts (debounced)', function () {
     var root = document.createElement('div');
     document.body.appendChild(root);
     var getPosts = function () { return root.querySelectorAll('.post'); };
@@ -122,10 +127,31 @@ describe('observe (TD_DYNAMIC_FEED)', function () {
     post.className = 'post';
     root.appendChild(post);
 
-    // MutationObserver callbacks fire on a microtask.
-    return Promise.resolve().then(function () {
-      return new Promise(function (resolve) { setTimeout(resolve, 0); });
-    }).then(function () {
+    // The re-scan is coalesced over observeDebounceMs, so wait past that window.
+    return wait(Unfeed.config.observeDebounceMs + 50).then(function () {
+      expect(post.classList.contains(Unfeed.core.CLASS.grey)).toBe(true);
+    });
+  });
+
+  test('re-scans even when the container is replaced after observation (SPA race)', function () {
+    // Models LinkedIn replacing the feed container after load: the observer is
+    // bound to a stable root (document.body), while getPosts looks the container
+    // up fresh each pass — so posts in a brand-new container still get greyed.
+    var getPosts = function () {
+      var container = document.querySelector('#feed');
+      return container ? container.querySelectorAll('.post') : [];
+    };
+    Unfeed.core.observe(document.body, getPosts);
+
+    // A fresh container appears after observation started, with a post inside.
+    var container = document.createElement('div');
+    container.id = 'feed';
+    var post = document.createElement('div');
+    post.className = 'post';
+    container.appendChild(post);
+    document.body.appendChild(container);
+
+    return wait(Unfeed.config.observeDebounceMs + 50).then(function () {
       expect(post.classList.contains(Unfeed.core.CLASS.grey)).toBe(true);
     });
   });

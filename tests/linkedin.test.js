@@ -113,3 +113,43 @@ describe('start wires the core to the feed (EUD_LI_GREY_SUGGESTED)', function ()
     expect(suggested.classList.contains(Unfeed.core.CLASS.grey)).toBe(true);
   });
 });
+
+// These reproduce the reported "sometimes nothing fades on load" race: the feed
+// renders asynchronously after start() runs (TD_DYNAMIC_FEED).
+describe('asynchronous feed rendering (TD_DYNAMIC_FEED)', function () {
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  test('greys a suggested post added to the feed after start()', function () {
+    Unfeed.linkedin.start();                 // feed is empty at this point
+
+    var suggested = makePost('Suggested');   // post arrives later
+    return wait(Unfeed.config.observeDebounceMs + 50).then(function () {
+      expect(suggested.classList.contains(Unfeed.core.CLASS.grey)).toBe(true);
+    });
+  });
+
+  test('greys a post only once its "Suggested" label hydrates later', function () {
+    Unfeed.linkedin.start();
+
+    // A post is inserted before its header label has rendered.
+    var post = document.createElement('div');
+    post.setAttribute('role', 'listitem');
+    post.innerHTML = '<div><span aria-hidden="true">Feed post</span></div>';
+    feed.appendChild(post);
+
+    return wait(Unfeed.config.observeDebounceMs + 50).then(function () {
+      // Not yet "Suggested", so it stays untouched.
+      expect(post.classList.contains(Unfeed.core.CLASS.grey)).toBe(false);
+
+      // The label hydrates in afterwards.
+      var label = document.createElement('p');
+      label.innerHTML = '<span>Suggested</span>';
+      post.appendChild(label);
+      return wait(Unfeed.config.observeDebounceMs + 50);
+    }).then(function () {
+      expect(post.classList.contains(Unfeed.core.CLASS.grey)).toBe(true);
+    });
+  });
+});

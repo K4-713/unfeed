@@ -40,7 +40,9 @@ global, so later scripts can use earlier ones without a build step or bundler.
     mark prevents reprocessing).
   - `attachHover()` — immediate restore on mouseenter (no dwell) and immediate
     reverse on mouseleave; the slowness is the CSS transition, not a timer.
-  - `observe()` — a `MutationObserver` that greys posts added by infinite scroll.
+  - `observe()` — a debounced `MutationObserver` (bound to a stable root, e.g.
+    `document.body`) that greys posts rendered after load: lazy/scroll inserts,
+    late-hydrated labels, and re-renders that replace the feed container.
 - **linkedin.js** — The only place with LinkedIn-specific selectors. Detects
   "Suggested" posts by header text, then drives the core (`injectStyles` →
   `processAll(findSuggestedPosts())` → `observe`). Auto-starts on a real page;

@@ -49,9 +49,15 @@ implementation that are not spelled out in the end-user docs.
   normalized word avoids false positives from body copy and tolerates LinkedIn's
   screen-reader text duplication. The search is scoped to the feed root so list items
   in unrelated widgets (sidebars, messaging) are not affected.
-- **TD_DYNAMIC_FEED** — The LinkedIn feed loads lazily via infinite scroll, so newly
-  inserted posts are detected with a `MutationObserver` on the feed root and processed
-  as they appear, in addition to an initial pass on load.
+- **TD_DYNAMIC_FEED** — LinkedIn is a single-page app: the feed renders asynchronously
+  after the content script runs, posts (and even a post's "Suggested" label) can appear
+  later, infinite scroll adds more, and the feed *container element itself can be
+  replaced* by a re-render. Newly rendered posts are caught with a `MutationObserver`,
+  plus an initial pass on load. The observer is bound to a **stable node**
+  (`document.body`), not the feed element — binding it to the feed element meant a
+  re-render detached the observer and nothing greyed until a manual reload (the
+  observed bug). The detection callback re-queries the current feed root on every pass,
+  and mutation bursts are coalesced over `observeDebounceMs` to bound the rescan cost.
 - **TD_IDEMPOTENT_MARK** — Each processed post is marked (via a data attribute) so it
   is not re-processed on subsequent mutations. Marking is kept low-visibility to
   minimize third-party detectability of the extension.

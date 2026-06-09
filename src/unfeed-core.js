@@ -115,17 +115,31 @@
   }
 
   /*
-   * Watch a feed root for lazily inserted posts (TD_DYNAMIC_FEED) and grey any
-   * new ones. `getPosts` re-queries the current target posts when the DOM
-   * changes. Returns the MutationObserver so callers can disconnect it.
+   * Watch for lazily inserted/late-rendered posts (TD_DYNAMIC_FEED) and grey any
+   * new ones. `getPosts` re-queries the current target posts on each pass, so it
+   * must look up its container freshly (not capture an element) — single-page
+   * apps may replace the feed container after load. For that reason callers
+   * should pass a *stable* root (e.g. document.body); a transient feed element
+   * can be detached by a re-render, silently killing the observer.
+   *
+   * Mutations are coalesced over config.observeDebounceMs so a burst of feed
+   * activity triggers a single re-scan. Returns the MutationObserver so callers
+   * can disconnect it.
    */
   function observe(root, getPosts) {
     var target = (root && root.nodeType) ? root : global.document.body;
-    var observer = new global.MutationObserver(function () {
+    var timer = null;
+    function rescan() {
+      timer = null;
       processAll(getPosts());
+    }
+    var observer = new global.MutationObserver(function () {
+      if (timer === null) {
+        timer = global.setTimeout(rescan, Unfeed.config.observeDebounceMs);
+      }
     });
     observer.observe(target, { childList: true, subtree: true });
-    log().info('observing feed for new suggested posts');
+    log().info('observing for new suggested posts');
     return observer;
   }
 
