@@ -75,6 +75,22 @@ describe('findSuggestedPosts (TD_SUGGESTED_DETECTION)', function () {
     makePost('Promoted');
     expect(Unfeed.linkedin.findSuggestedPosts()).toHaveLength(0);
   });
+
+  // The script is injected across all of linkedin.com (TD_CONTENT_SCRIPT_SCOPE),
+  // so it runs on non-feed pages too. With no feed container present, detection
+  // must return nothing — never fall back to scanning the whole page, which could
+  // grey a stray "Suggested" list item elsewhere (e.g. the connections sidebar).
+  test('returns an empty set on a page with no feed container', function () {
+    document.body.innerHTML = '';   // no [data-testid="mainFeed"]
+
+    var stray = document.createElement('div');
+    stray.setAttribute('role', 'listitem');
+    stray.innerHTML = '<p><span>Suggested</span></p>';  // would match if scanned
+    document.body.appendChild(stray);
+
+    expect(Unfeed.linkedin.findSuggestedPosts()).toHaveLength(0);
+    expect(stray.classList.contains(Unfeed.core.CLASS.grey)).toBe(false);
+  });
 });
 
 // Regression guard against the real captured DOM. The sample is gitignored, so

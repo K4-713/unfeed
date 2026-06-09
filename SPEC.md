@@ -35,9 +35,21 @@ implementation that are not spelled out in the end-user docs.
 - **TD_MANIFEST_V3** — Built as a Manifest V3 extension (per Tech Stack). A content
   script is injected on LinkedIn feed pages; no background service worker is needed
   for the MVP.
-- **TD_CONTENT_SCRIPT_SCOPE** — The content script matches LinkedIn feed URLs only
-  (`https://www.linkedin.com/feed/*`), to limit surface area and avoid touching
-  unrelated pages.
+- **TD_CONTENT_SCRIPT_SCOPE** — The content script matches **all** LinkedIn pages
+  (`https://www.linkedin.com/*`). It originally matched the feed URL only
+  (`/feed/*`) to limit surface area, but that meant the script was *never injected*
+  on a cold load: LinkedIn lands on `https://www.linkedin.com/` (showing a spinner
+  while it fetches the session + feed) and then **client-side routes** into
+  `/feed/` without a real navigation. Content scripts inject based on the URL at
+  navigation time, so a document that loaded at `/` never received the script even
+  though the address bar later read `/feed/` — the extension simply never ran on a
+  first visit, only after a manual reload (the observed bug). Matching all of
+  linkedin.com makes the script present from the landing page; the surface-area
+  concern is handled instead at the *detection* layer (`findSuggestedPosts` only
+  ever scans inside a real `[data-testid="mainFeed"]` and returns `[]` elsewhere —
+  no `document.body` fallback — so non-feed pages are untouched), and the existing
+  `document.body` MutationObserver (TD_DYNAMIC_FEED), bound to a node that survives
+  the in-app route change, greys the feed as soon as the SPA renders it.
 
 ### Detecting "Suggested" posts  *(finalized against `Samples/Feed _ LinkedIn.html`)*
 - **TD_SUGGESTED_DETECTION** — LinkedIn's feed markup uses obfuscated CSS classes and

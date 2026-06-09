@@ -12,7 +12,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.linkedin.com/feed/*"],
+      "matches": ["https://www.linkedin.com/*"],
       "js": [
         "src/config.js",
         "src/logger.js",

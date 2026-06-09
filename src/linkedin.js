@@ -44,15 +44,27 @@
     return false;
   }
 
+  // The feed list container, or null if it is not present on the current page.
+  // The content script is injected across all of linkedin.com (so it survives the
+  // cold-load SPA route from "/" into "/feed/" — TD_CONTENT_SCRIPT_SCOPE), so the
+  // feed root genuinely does not exist on non-feed pages. There is deliberately no
+  // fallback to document.body: a whole-page scan on other LinkedIn surfaces
+  // (messaging, search, profiles) could grey unrelated list items that merely
+  // contain a "Suggested" label (e.g. the "Suggested" connections sidebar).
   function feedRoot() {
-    return global.document.querySelector(SELECTORS.feedRoot) || global.document.body;
+    return global.document.querySelector(SELECTORS.feedRoot);
   }
 
   // Returns the current set of "Suggested" posts in the feed (as an array).
   // Scoped to the feed root so list items in unrelated widgets (sidebars,
-  // messaging) are ignored.
+  // messaging) are ignored; returns [] when no feed is present (non-feed pages,
+  // or the feed has not rendered yet).
   function findSuggestedPosts() {
-    var candidates = feedRoot().querySelectorAll(SELECTORS.post);
+    var root = feedRoot();
+    if (!root) {
+      return [];
+    }
+    var candidates = root.querySelectorAll(SELECTORS.post);
     return Array.prototype.filter.call(candidates, isSuggested);
   }
 
@@ -60,6 +72,12 @@
 
   // Apply Unfeed to the LinkedIn feed: style, grey current Suggested posts, then
   // watch for more as the feed renders/loads (TD_DYNAMIC_FEED).
+  //
+  // The script is injected across linkedin.com, so on a cold load start() often
+  // runs on the "/" landing page *before* the SPA client-routes into "/feed/" and
+  // renders the feed (TD_CONTENT_SCRIPT_SCOPE). That is fine: findSuggestedPosts
+  // returns [] until the feed exists, and the document.body observer below — bound
+  // to a node that survives the in-app route — greys the feed once it renders.
   function start() {
     Unfeed.core.injectStyles(global.document);
     var greyed = Unfeed.core.processAll(findSuggestedPosts());

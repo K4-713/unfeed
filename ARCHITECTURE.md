@@ -12,7 +12,7 @@ target. Today the only adapter is LinkedIn.
 
 ```
 manifest.json
-  └─ content_scripts (injected in order on linkedin.com/feed/*):
+  └─ content_scripts (injected in order on linkedin.com/*):
        src/config.js                Unfeed.config   — all tunables (TD_CONFIG_LOCAL)
        src/logger.js                Unfeed.logger   — leveled logging
        src/unfeed-core.js           Unfeed.core     — reusable effect + hover + observe
@@ -46,7 +46,11 @@ global, so later scripts can use earlier ones without a build step or bundler.
 - **linkedin.js** — The only place with LinkedIn-specific selectors. Detects
   "Suggested" posts by header text, then drives the core (`injectStyles` →
   `processAll(findSuggestedPosts())` → `observe`). Auto-starts on a real page;
-  stays inert under tests (`__UNFEED_TEST__`).
+  stays inert under tests (`__UNFEED_TEST__`). Injected across all of
+  linkedin.com so it is present before LinkedIn's cold-load SPA route from `/`
+  into `/feed/` (TD_CONTENT_SCRIPT_SCOPE); `findSuggestedPosts` scans only inside a
+  real `mainFeed` and returns `[]` elsewhere, so non-feed pages are untouched and
+  the body observer greys the feed once the route renders it.
 
 ## The grey / restore effect
 
